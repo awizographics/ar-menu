@@ -2,27 +2,382 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AR Restaurant Menu</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AR Menu - 3D Product Viewer</title>
     <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            padding: 20px 20px 10px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+
+        .viewer-container {
+            background: white;
+            border-radius: 20px 20px 0 0;
+            margin-top: 20px;
+            min-height: calc(100vh - 120px);
+            padding-bottom: 20px;
+        }
+
+        .product-header {
+            padding: 20px 20px 10px;
+            text-align: center;
+        }
+
+        .ar-badge {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .product-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+
+        .price {
+            color: #667eea;
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .model-wrapper {
+            position: relative;
+            width: 100%;
+            height: 450px;
+            margin: 0;
+            background: linear-gradient(to bottom, #f8f9fa 0%, #e9ecef 100%);
+            touch-action: pan-y;
+        }
+
+        model-viewer {
+            width: 100%;
+            height: 100%;
+            --progress-bar-color: #667eea;
+        }
+
+        model-viewer::part(default-progress-bar) {
+            height: 4px;
+            background-color: rgba(102, 126, 234, 0.3);
+        }
+
+        #ar-button {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        #ar-button:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+
+        .interaction-hint {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            pointer-events: none;
+            animation: fadeInOut 3s ease-in-out;
+            z-index: 10;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .description {
+            padding: 0 20px 20px;
+            color: #666;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            padding: 0 20px 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 24px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 25px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            background: #667eea;
+            color: white;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .feature {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .feature h3 {
+            color: #333;
+            font-size: 1em;
+            margin-bottom: 5px;
+        }
+
+        .feature p {
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1em;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
-<body style="margin: 0; background-color: #f0f0f0;">
+<body>
+    <div class="header">
+        <h1>🍔 AR Menu Experience</h1>
+        <p>Scan, View & Explore in 3D</p>
+    </div>
 
-    <model-viewer 
-        src="models/burger.glb" 
-        ar 
-        ar-modes="webxr scene-viewer quick-look" 
-        camera-controls 
-        poster="assets/poster.webp" 
-        shadow-intensity="1" 
-        auto-rotate 
-        style="width: 100%; height: 100vh;">
-        
-        <button slot="ar-button" style="background-color: white; border-radius: 4px; border: none; position: absolute; top: 16px; right: 16px; padding: 10px;">
-            👋 View in your Space
-        </button>
-        
-    </model-viewer>
+    <div class="viewer-container">
+        <div class="product-header">
+            <span class="ar-badge">✨ AR Enabled</span>
+            <h2>Classic Deluxe Burger</h2>
+            <div class="price">$12.99</div>
+        </div>
 
+        <div class="model-wrapper">
+            <div class="interaction-hint">👆 Touch & drag to rotate • Pinch to zoom</div>
+            
+            <model-viewer
+                id="burger-model"
+                src="https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+                alt="3D Product Model"
+                camera-controls
+                touch-action="pan-y"
+                auto-rotate
+                auto-rotate-delay="0"
+                rotation-per-second="30deg"
+                ar
+                ar-modes="webxr scene-viewer quick-look"
+                ar-scale="fixed"
+                shadow-intensity="1"
+                camera-orbit="0deg 75deg 2.5m"
+                min-camera-orbit="auto auto 1m"
+                max-camera-orbit="auto auto 5m"
+                field-of-view="30deg"
+                interpolation-decay="200"
+                loading="eager"
+                reveal="auto">
+                
+                <button slot="ar-button" id="ar-button">
+                    📱 View in Your Space (AR)
+                </button>
+
+                <div class="loading-indicator" slot="poster">
+                    <div class="spinner"></div>
+                    Loading 3D Model...
+                </div>
+            </model-viewer>
+        </div>
+
+        <div class="description">
+            Premium beef patty with aged cheddar, crispy lettuce, tomatoes, 
+            and our special sauce on a toasted brioche bun. Touch and drag to rotate!
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" onclick="resetView()">🔄 Reset View</button>
+            <button class="control-btn" id="rotate-btn" onclick="toggleRotation()">⏸️ Pause</button>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">📱</div>
+                <h3>AR View</h3>
+                <p>See it in your space</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🔍</div>
+                <h3>True Scale</h3>
+                <p>Actual size preview</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🎯</div>
+                <h3>360° Rotate</h3>
+                <p>Every angle visible</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">⚡</div>
+                <h3>QR Access</h3>
+                <p>Instant from menu</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modelViewer = document.getElementById('burger-model');
+        const arButton = document.getElementById('ar-button');
+        const rotateBtn = document.getElementById('rotate-btn');
+        let isRotating = true;
+
+        // Model loaded event
+        modelViewer.addEventListener('load', () => {
+            console.log('✅ 3D Model loaded and ready!');
+            
+            // Check AR capability
+            if (modelViewer.canActivateAR) {
+                console.log('✅ AR is available on this device');
+                arButton.textContent = '📱 View in Your Space (AR)';
+            } else {
+                console.log('ℹ️ AR requires Safari (iOS) or Chrome (Android)');
+                arButton.textContent = '📱 AR on Safari/Chrome';
+                arButton.style.background = '#ff9800';
+                
+                arButton.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    alert('To use AR:\n\n📱 iOS: Open in Safari browser\n🤖 Android: Open in Chrome browser\n\nThe 3D viewer works everywhere, AR is a bonus feature!');
+                });
+            }
+        });
+
+        // Error handling
+        modelViewer.addEventListener('error', (event) => {
+            console.error('Error loading model:', event);
+        });
+
+        // Camera interaction feedback
+        modelViewer.addEventListener('camera-change', () => {
+            console.log('Camera moved - user is interacting');
+        });
+
+        // Progress tracking
+        modelViewer.addEventListener('progress', (event) => {
+            const progress = event.detail.totalProgress;
+            console.log(`Loading: ${Math.round(progress * 100)}%`);
+        });
+
+        // Reset camera view
+        function resetView() {
+            modelViewer.cameraOrbit = '0deg 75deg 2.5m';
+            modelViewer.fieldOfView = '30deg';
+            console.log('Camera reset');
+        }
+
+        // Toggle auto-rotation
+        function toggleRotation() {
+            isRotating = !isRotating;
+            if (isRotating) {
+                modelViewer.autoRotate = true;
+                rotateBtn.textContent = '⏸️ Pause';
+            } else {
+                modelViewer.autoRotate = false;
+                rotateBtn.textContent = '▶️ Resume';
+            }
+        }
+
+        // Prevent page scroll when interacting with model
+        modelViewer.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+        }, { passive: true });
+
+        // Show interaction ready
+        modelViewer.addEventListener('model-visibility', (event) => {
+            if (event.detail.visible) {
+                console.log('Model is now visible and interactive');
+            }
+        });
+    </script>
 </body>
 </html>
