@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Restaurant Menu</title>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+</head>
+<body style="margin: 0; background-color: #f0f0f0;">
+
+    <model-viewer 
+        src="models/burger.glb" 
+        ar 
+        ar-modes="webxr scene-viewer quick-look" 
+        camera-controls 
+        poster="assets/poster.webp" 
+        shadow-intensity="1" 
+        auto-rotate 
+        style="width: 100%; height: 100vh;">
+        
+        <button slot="ar-button" style="background-color: white; border-radius: 4px; border: none; position: absolute; top: 16px; right: 16px; padding: 10px;">
+            👋 View in your Space
+        </button>
+        
+    </model-viewer>
+
+</body>
+</html>
